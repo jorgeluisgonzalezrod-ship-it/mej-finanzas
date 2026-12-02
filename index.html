@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MEJ Finanzas">
+<meta name="theme-color" content="#B3D7D5">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="iconos/favicon-32.png">
+<title>MEJ Finanzas</title>
+<style>
+  :root {
+    --fondo:#f3f6f9; --tarjeta:#ffffff; --texto:#1c2a36; --suave:#677685; --linea:#e2e8ee;
+    --acento:#3d6c9c; --acento-txt:#ffffff; --acento-suave:#e5eef8; --bueno:#1d8556; --malo:#c0392b;
+    --hero:linear-gradient(135deg,#b3d7d5 0%,#9abce1 100%); --hero-txt:#15314d;
+    --sombra:0 10px 30px rgba(29,52,80,.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo:#0e141a; --tarjeta:#17212b; --texto:#e6edf3; --suave:#93a1ae; --linea:#263340;
+      --acento:#8db4e2; --acento-txt:#0d2236; --acento-suave:#1c2e42; --bueno:#6fd39c; --malo:#ff8f84;
+      --hero:linear-gradient(135deg,#21514d 0%,#2a4a72 100%); --hero-txt:#eef6fb;
+      --sombra:0 10px 30px rgba(0,0,0,.5);
+    }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--fondo); color:var(--texto);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  .oculto { display:none !important; }
+
+  /* La app (Apps Script) ocupa toda la pantalla. Mientras no confirma que maneja los bordes, se deja el margen del iPhone. */
+  #franja { position:fixed; left:0; right:0; top:0; height:env(safe-area-inset-top); background:var(--hero); }
+  #app { position:fixed; left:0; right:0; top:env(safe-area-inset-top); bottom:env(safe-area-inset-bottom);
+    width:100%; height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border:0; background:var(--fondo); }
+  body.completo #app { top:0; bottom:0; height:100%; }
+  body.completo #franja { display:none; }
+  #medida { position:fixed; visibility:hidden; pointer-events:none; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+
+  /* Pantalla de carga */
+  #cargando { position:fixed; inset:0; z-index:5; display:grid; place-items:center; background:var(--hero); color:var(--hero-txt); transition:opacity .35s; }
+  #cargando.fuera { opacity:0; pointer-events:none; }
+  #cargando .c { text-align:center; }
+  #cargando img { width:88px; height:88px; border-radius:22px; box-shadow:var(--sombra); }
+  #cargando b { display:block; margin-top:14px; font-size:19px; letter-spacing:-.2px; }
+  .puntos { display:flex; gap:6px; justify-content:center; margin-top:12px; }
+  .puntos i { width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.35; animation:pt 1s infinite; }
+  .puntos i:nth-child(2) { animation-delay:.15s; } .puntos i:nth-child(3) { animation-delay:.3s; }
+  @keyframes pt { 50% { opacity:1; transform:translateY(-3px); } }
+
+  /* Pantallas propias: configuración e instalación */
+  .pantalla { position:fixed; inset:0; z-index:6; overflow:auto; background:var(--fondo);
+    padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom)); }
+  .cab { background:var(--hero); color:var(--hero-txt); margin:-18px -16px 16px; padding:calc(max(18px,env(safe-area-inset-top)) + 10px) 20px 26px;
+    border-radius:0 0 28px 28px; display:flex; gap:14px; align-items:center; }
+  .cab img { width:62px; height:62px; border-radius:16px; box-shadow:var(--sombra); flex:none; }
+  .cab small { display:block; font-size:12px; font-weight:700; letter-spacing:1.6px; text-transform:uppercase; opacity:.8; }
+  .cab h1 { margin:2px 0 0; font-size:25px; line-height:1.15; letter-spacing:-.4px; }
+  .paso { display:flex; gap:14px; align-items:flex-start; background:var(--tarjeta); border:1px solid var(--linea); border-radius:18px; padding:14px; margin-bottom:10px; }
+  .paso .n { flex:none; width:34px; height:34px; border-radius:50%; background:var(--acento); color:var(--acento-txt); display:grid; place-items:center; font-weight:800; }
+  .paso b { display:block; font-size:16px; } .paso span { color:var(--suave); font-size:14px; }
+  .nota { color:var(--suave); font-size:13.5px; margin:10px 4px; }
+  .btn { display:flex; width:100%; justify-content:center; align-items:center; gap:8px; border:0; border-radius:16px; padding:15px; margin-top:10px;
+    font:inherit; font-weight:700; background:var(--acento); color:var(--acento-txt); cursor:pointer; }
+  .btn.sec { background:var(--acento-suave); color:var(--acento); }
+  .btn:disabled { opacity:.6; }
+  label { display:block; font-size:14px; color:var(--suave); margin:6px 4px; }
+  input { width:100%; font:inherit; font-size:16px; padding:14px; border-radius:14px; border:1px solid var(--linea); background:var(--tarjeta); color:var(--texto); }
+  .error { color:var(--malo); font-size:14px; margin:8px 4px 0; min-height:1em; }
+
+  /* Hoja de avisos */
+  #velo { position:fixed; inset:0; z-index:7; background:rgba(10,20,30,.45); opacity:0; transition:opacity .25s; }
+  #velo.ver { opacity:1; }
+  #hoja { position:fixed; left:0; right:0; bottom:0; z-index:8; background:var(--tarjeta); border-radius:24px 24px 0 0; box-shadow:var(--sombra);
+    padding:10px 18px max(22px,env(safe-area-inset-bottom)); transform:translateY(105%); transition:transform .3s cubic-bezier(.2,.8,.2,1); max-width:560px; margin:0 auto; }
+  #hoja.ver { transform:none; }
+  #hoja .asa { width:42px; height:5px; border-radius:3px; background:var(--linea); margin:0 auto 12px; }
+  #hoja h2 { margin:0 0 4px; font-size:21px; display:flex; align-items:center; gap:8px; }
+  #hoja ul { margin:10px 0 4px; padding:0; list-style:none; }
+  #hoja li { display:flex; gap:10px; padding:8px 0; border-top:1px dashed var(--linea); font-size:14.5px; }
+  #hoja li:first-child { border-top:0; }
+  #hoja li i { font-style:normal; font-weight:700; color:var(--acento); min-width:74px; }
+  #estadoAvisos { font-size:14px; margin-top:8px; min-height:1.2em; }
+  #estadoAvisos.ok { color:var(--bueno); } #estadoAvisos.mal { color:var(--malo); }
+  svg.i { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+<div id="franja"></div>
+<div id="medida"></div>
+<iframe id="app" class="oculto" title="MEJ Finanzas" allow="clipboard-write; camera"></iframe>
+
+<div id="cargando"><div class="c"><img src="iconos/icono-192.png" alt=""><b>MEJ Finanzas</b><div class="puntos"><i></i><i></i><i></i></div></div></div>
+
+<!-- Primera vez: pegar la dirección de la app de Apps Script (no se guarda en GitHub) -->
+<section id="config" class="pantalla oculto">
+  <div class="cab"><img src="iconos/icono-192.png" alt=""><div><small>Configurar</small><h1>MEJ Finanzas</h1></div></div>
+  <div class="paso"><span class="n">1</span><div><b>Copia la dirección de la app</b><span>En Apps Script: Implementar → Administrar implementaciones → URL de la aplicación web. Termina en <b style="display:inline">/exec</b>.</span></div></div>
+  <div class="paso"><span class="n">2</span><div><b>Pégala aquí</b><span>Queda solo en este teléfono; no se publica en GitHub.</span></div></div>
+  <label for="url">Dirección de la app</label>
+  <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+  <div class="error" id="errUrl"></div>
+  <button class="btn" id="guardarUrl">Continuar</button>
+</section>
+
+<!-- En Safari (sin instalar): cómo agregarla a la pantalla de inicio -->
+<section id="instalar" class="pantalla oculto">
+  <div class="cab"><img src="iconos/icono-192.png" alt=""><div><small>Cómo instalar</small><h1>MEJ Finanzas</h1></div></div>
+  <div class="paso"><span class="n">1</span><div><b>Toca Compartir</b><span>Es el cuadrado con la flecha, en la barra de Safari. Si no lo ves, toca primero •••</span></div></div>
+  <div class="paso"><span class="n">2</span><div><b>Toca «Agregar a inicio»</b><span>Puede decir «Agregar a pantalla de inicio».</span></div></div>
+  <div class="paso"><span class="n">3</span><div><b>Toca Agregar</b><span>Si aparece «Abrir como app web», déjalo activado.</span></div></div>
+  <div class="paso"><span class="n">4</span><div><b>Ábrela desde el ícono nuevo</b><span>Ahí se activan los avisos al celular.</span></div></div>
+  <p class="nota">Los avisos funcionan en iPhone con iOS 16.4 o más nuevo y solo si abres la app desde el ícono. Si abriste este enlace en otra app o navegador, cópialo y pégalo en Safari.</p>
+  <button class="btn sec" id="seguir">Seguir en Safari por ahora</button>
+</section>
+
+<div id="velo" class="oculto"></div>
+<div id="hoja" class="oculto" role="dialog" aria-labelledby="tituloHoja">
+  <div class="asa"></div>
+  <h2 id="tituloHoja"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Avisos al celular</h2>
+  <div class="nota" style="margin:0">Solo cifras de la SpA, nunca nombres de pacientes. Llegan a las 9:00 cuando hay algo que avisar.</div>
+  <ul>
+    <li><i>Días 2 a 7</i><span>Ingresos del mes anterior que faltan por marcar como recibidos.</span></li>
+    <li><i>Lunes</i><span>Resumen: por pagar, por recibir, utilidades disponibles y turnos Bupa del mes.</span></li>
+    <li><i>Día 8</i><span>Utilidades del mes anterior que se pueden retirar (Inalto y Bupa).</span></li>
+  </ul>
+  <div id="estadoAvisos"></div>
+  <button class="btn" id="activar">Activar avisos</button>
+  <button class="btn sec oculto" id="probar">Enviar aviso de prueba</button>
+  <button class="btn sec" id="cerrarHoja">Ahora no</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  // Clave pública VAPID (la privada está solo en Apps Script, archivo Push).
+  var VAPID = 'BBJxvIlKkyQFcku-YKd-37aZBj-KSKP1nhucFRjJ62bH8HqwDJAXSmleHPZQzNr9N5ANe9LEUTEbiE97zqxjaqU';
+  var RE_URL = /^https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/([A-Za-z0-9_-]{20,})\/exec/;
+  var RE_ID = /^[A-Za-z0-9_-]{20,}$/;
+  var $ = function (s) { return document.querySelector(s); };
+  var instalada = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var hayPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  // Dirección de la app: viene en el enlace (?app=…, queda en el ícono al instalar) o guardada en este teléfono.
+  function idApp() {
+    var q = new URLSearchParams(location.search).get('app');
+    if (q && RE_ID.test(q)) { guardar('mejApp', q); return q; }
+    var g = leer('mejApp');
+    return g && RE_ID.test(g) ? g : '';
+  }
+  var ID = idApp();
+  var URL_APP = ID ? 'https://script.google.com/macros/s/' + ID + '/exec' : '';
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  if (!ID) {
+    $('#cargando').classList.add('fuera');
+    $('#config').classList.remove('oculto');
+    $('#guardarUrl').onclick = function () {
+      var m = RE_URL.exec($('#url').value.trim());
+      if (!m) { $('#errUrl').textContent = 'Esa dirección no parece la de la app (debe empezar con https://script.google.com/macros/s/ y terminar en /exec).'; return; }
+      location.replace(location.pathname + '?app=' + m[1]);
+    };
+    return;
+  }
+
+  // Cargar la app de Apps Script a pantalla completa.
+  var app = $('#app');
+  app.src = URL_APP;
+  app.classList.remove('oculto');
+  var listo = false;
+  function quitarCarga() { if (!listo) { listo = true; $('#cargando').classList.add('fuera'); } }
+  app.addEventListener('load', function () { setTimeout(quitarCarga, 400); });
+  setTimeout(quitarCarga, 9000);
+
+  if (!instalada) {
+    $('#instalar').classList.remove('oculto');
+    $('#seguir').onclick = function () { $('#instalar').classList.add('oculto'); };
+  }
+
+  // Canal con la app (Index.html dentro de Apps Script): bordes del iPhone y avisos.
+  var INTERNA = null, ORIGEN = '*';
+  function bordes() {
+    var cs = getComputedStyle($('#medida'));
+    return { sup: parseFloat(cs.paddingTop) || 0, inf: parseFloat(cs.paddingBottom) || 0 };
+  }
+  function suscrito() {
+    if (!hayPush) return Promise.resolve(false);
+    return navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return !!s; }).catch(function () { return false; });
+  }
+  function avisarEstado() {
+    if (!INTERNA) return;
+    suscrito().then(function (s) {
+      INTERNA.postMessage({ mej: 'shell', v: 1, instalada: instalada, hayPush: hayPush,
+        permiso: hayPush ? Notification.permission : 'no', suscrito: s, bordes: bordes() }, ORIGEN);
+    });
+  }
+  window.addEventListener('message', function (ev) {
+    var d = ev.data || {};
+    if (!d || typeof d !== 'object' || !d.mej) return;
+    if (!/^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/.test(ev.origin)) return;
+    INTERNA = ev.source; ORIGEN = ev.origin;
+    if (d.mej === 'hola') { document.body.classList.add('completo'); quitarCarga(); avisarEstado(); }
+    if (d.mej === 'avisos') abrirHoja();
+  });
+  window.addEventListener('resize', avisarEstado);
+
+  // ----- Avisos -----
+  function b64uABytes(s) {
+    var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+    var u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u;
+  }
+  function estado(t, cls) { var e = $('#estadoAvisos'); e.textContent = t || ''; e.className = cls || ''; }
+  function enviarAppsScript(obj) {
+    var op = { method: 'POST', body: JSON.stringify(obj), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' };
+    return fetch(URL_APP, op).then(function (r) { return r.json(); }).catch(function () {
+      // Si el navegador no deja leer la respuesta, se envía igual (sin respuesta).
+      return fetch(URL_APP, { method: 'POST', mode: 'no-cors', body: op.body, headers: op.headers }).then(function () { return { ok: true, sinRespuesta: true }; });
+    });
+  }
+  function equipo() {
+    var m = /iPhone OS (\d+)_(\d+)/.exec(navigator.userAgent);
+    return 'iPhone' + (m ? ' · iOS ' + m[1] + '.' + m[2] : '');
+  }
+  function pintarHoja() {
+    $('#probar').classList.add('oculto');
+    $('#activar').classList.remove('oculto');
+    $('#activar').disabled = false;
+    $('#cerrarHoja').textContent = 'Ahora no';
+    if (!instalada) { estado('Primero instala la app: Compartir → Agregar a inicio, y ábrela desde el ícono.', 'mal'); $('#activar').classList.add('oculto'); return; }
+    if (!hayPush) { estado('Este iPhone no permite avisos web. Hace falta iOS 16.4 o más nuevo.', 'mal'); $('#activar').classList.add('oculto'); return; }
+    if (Notification.permission === 'denied') { estado('Los avisos están bloqueados. Actívalos en Ajustes → Notificaciones → MEJ Finanzas.', 'mal'); $('#activar').classList.add('oculto'); return; }
+    estado('');
+    suscrito().then(function (s) {
+      if (s && Notification.permission === 'granted') {
+        estado('Los avisos están activos en este iPhone.', 'ok');
+        $('#activar').textContent = 'Volver a registrar este iPhone';
+        $('#activar').classList.add('sec');
+        $('#probar').classList.remove('oculto');
+        $('#cerrarHoja').textContent = 'Cerrar';
+      } else {
+        $('#activar').textContent = 'Activar avisos';
+        $('#activar').classList.remove('sec');
+      }
+    });
+  }
+  function abrirHoja() {
+    guardar('mejAvisosVisto', '1');
+    pintarHoja();
+    $('#velo').classList.remove('oculto'); $('#hoja').classList.remove('oculto');
+    requestAnimationFrame(function () { $('#velo').classList.add('ver'); $('#hoja').classList.add('ver'); });
+  }
+  function cerrarHoja() {
+    $('#velo').classList.remove('ver'); $('#hoja').classList.remove('ver');
+    setTimeout(function () { $('#velo').classList.add('oculto'); $('#hoja').classList.add('oculto'); }, 300);
+    avisarEstado();
+  }
+  $('#cerrarHoja').onclick = cerrarHoja;
+  $('#velo').onclick = cerrarHoja;
+
+  $('#activar').onclick = function () {
+    var b = this; b.disabled = true; estado('Pidiendo permiso…');
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('Sin permiso para avisos. Puedes activarlo en Ajustes → Notificaciones → MEJ Finanzas.');
+      estado('Registrando este iPhone…');
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uABytes(VAPID) });
+      });
+    }).then(function (sub) {
+      return enviarAppsScript({ tipo: 'suscripcion', sub: sub.toJSON(), equipo: equipo() });
+    }).then(function (r) {
+      if (r && r.ok === false) throw new Error(r.error || 'Apps Script no aceptó la suscripción.');
+      estado('Listo: los avisos quedaron activos en este iPhone.', 'ok');
+      $('#activar').classList.add('oculto');
+      $('#probar').classList.remove('oculto');
+      $('#cerrarHoja').textContent = 'Cerrar';
+      avisarEstado();
+    }).catch(function (e) {
+      estado(e && e.message ? e.message : String(e), 'mal');
+      b.disabled = false;
+    });
+  };
+
+  $('#probar').onclick = function () {
+    var b = this; b.disabled = true; estado('Enviando aviso de prueba…');
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      if (!s) throw new Error('Este iPhone no tiene avisos activos.');
+      return enviarAppsScript({ tipo: 'prueba', endpoint: s.endpoint });
+    }).then(function (r) {
+      if (r && r.ok === false) throw new Error(r.error || 'No se pudo enviar.');
+      estado('Aviso enviado. Debería llegar en unos segundos.', 'ok');
+    }).catch(function (e) { estado(e && e.message ? e.message : String(e), 'mal'); })
+      .then(function () { b.disabled = false; });
+  };
+
+  // Primera vez que se abre desde el ícono: ofrecer los avisos.
+  if (instalada && hayPush && Notification.permission === 'default' && !leer('mejAvisosVisto')) setTimeout(abrirHoja, 2500);
+})();
+</script>
+</body>
+</html>
